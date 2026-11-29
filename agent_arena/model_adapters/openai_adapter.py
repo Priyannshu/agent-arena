@@ -23,7 +23,7 @@ class OpenAIAdapter(BaseModelAdapter):
         if result is not None:
             return result
         else:
-            raise ValueError("Ran into some problem")
+            raise ValueError("OpenAI didn't produce any text output.")
 
 client1 = OpenAIAdapter("mistralai/mistral-large-4-1t-a52b")
 
