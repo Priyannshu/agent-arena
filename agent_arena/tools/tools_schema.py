@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 
-class Add(BaseModel):
+class TwoINTS(BaseModel):
     model_config = ConfigDict(strict=True)
 
     a : int
