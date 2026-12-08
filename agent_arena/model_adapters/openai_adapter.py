@@ -17,8 +17,8 @@ class OpenAIAdapter(BaseModelAdapter):
             api_key=OPENAI_API_KEY,
             base_url= OPENAI_BASE_URL)
 
-    def generate(self, messages : list[dict], tools: list[dict] | None = None) -> ModelResponse:
-        openai_tools = []
+    def _convert_tools(self, tools: list[dict] | None=None) -> list[dict]:
+        openai_tools=[]
         for tool in tools or []:
             openai_tools.append(
                 {
@@ -26,13 +26,45 @@ class OpenAIAdapter(BaseModelAdapter):
                     "function":tool
                 }
             )
+        return openai_tools
+
+    def _convert_messages(self, messages):
+        converted_messages = []
+        for message in messages:
+            openai_tool_call = []
+            if message.get("tool_calls"):
+                for call in message["tool_calls"]:
+                    call_id = call["id"]
+                    call_name = call["name"]
+                    call_arguments= call["arguments"]
+                    openai_tool_call.append(
+                        {
+                            "id":call_id,
+                            "type":"function",
+                            "function":{
+                                "name":call_name,
+                                "arguments":json.dumps(call["arguments"])
+                            }
+                        }
+                    )
+                converted_messages.append({
+                    "role":"assistant",
+                    "content":message["content"],
+                    "tool_calls":openai_tool_call
+                })
+            else:
+                converted_messages.append(message)
+        return converted_messages
+
+    def generate(self, messages : list[dict], tools: list[dict] | None = None) -> ModelResponse:
+        openai_tools = self._convert_tools(tools)
+        messages = self._convert_messages(messages)
         response = self._client.chat.completions.create(
             model=self._model_name,
             messages=messages,
             tools=openai_tools if openai_tools else None
         )
         result = response.choices[0].message
-        # return result
         tool_calls = []
         for call in result.tool_calls or []:
             openai_tool_call = ToolCall(
